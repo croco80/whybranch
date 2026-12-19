@@ -243,7 +243,7 @@ class TestUpgrades(unittest.TestCase):
         # CLI: demo --kind consensus
         p1 = subprocess.run(
             [sys.executable, "-m", "whybranch", "demo", "--kind", "consensus", "--format", "ai"],
-            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=20,
+            cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20,
         )
         self.assertEqual(p1.returncode, 0, p1.stderr)
         self.assertIn("100% consensus", p1.stdout)
@@ -252,14 +252,14 @@ class TestUpgrades(unittest.TestCase):
         # CLI: capture --list-backends & --dry-run
         p2 = subprocess.run(
             [sys.executable, "-m", "whybranch", "capture", "--list-backends"],
-            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=15,
+            cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
         )
         self.assertEqual(p2.returncode, 0, p2.stderr)
         self.assertIn("python", p2.stdout)
 
         p3 = subprocess.run(
             [sys.executable, "-m", "whybranch", "capture", "--backend", "gdb", "--dry-run", "--a", "./app --fail", "--b", "./app --ok", "--format", "json"],
-            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=15,
+            cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
         )
         self.assertEqual(p3.returncode, 0, p3.stderr)
         self.assertEqual(json.loads(p3.stdout)["plan_a"]["backend"], "gdb")

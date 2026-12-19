@@ -7,9 +7,13 @@ import os
 import subprocess
 import sys
 import tempfile
-import tomllib
 import unittest
 from pathlib import Path
+
+try:
+    import tomllib  # Python 3.11+
+except ImportError:  # Python 3.10
+    tomllib = None  # type: ignore[assignment]
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -184,11 +188,17 @@ class TestEcosystemInterop(unittest.TestCase):
             snapshot_path="snapshots/item.pbsnap",
             structlens_json_path="graph.json",
         )
-        parsed_toml = tomllib.loads(pb_ho["patchbox_toml"])
-        self.assertEqual(parsed_toml["snapshot"]["path"], "snapshots/item.pbsnap")
-        self.assertEqual(parsed_toml["snapshot"]["entry"], "game.exe!can_use_item")
-        self.assertEqual(parsed_toml["structs"]["structlens_json"], "graph.json")
-        self.assertTrue(parsed_toml["hook"][0]["assert"]["abi_clean"])
+        if tomllib is not None:
+            parsed_toml = tomllib.loads(pb_ho["patchbox_toml"])
+            self.assertEqual(parsed_toml["snapshot"]["path"], "snapshots/item.pbsnap")
+            self.assertEqual(parsed_toml["snapshot"]["entry"], "game.exe!can_use_item")
+            self.assertEqual(parsed_toml["structs"]["structlens_json"], "graph.json")
+            self.assertTrue(parsed_toml["hook"][0]["assert"]["abi_clean"])
+        else:
+            self.assertIn('path = "snapshots/item.pbsnap"', pb_ho["patchbox_toml"])
+            self.assertIn('entry = "game.exe!can_use_item"', pb_ho["patchbox_toml"])
+            self.assertIn('structlens_json = "graph.json"', pb_ho["patchbox_toml"])
+            self.assertIn("abi_clean = true", pb_ho["patchbox_toml"])
 
         # Export StructLens & ChronoLift handoffs too
         sl_ho = export_handoff(res_x, "structlens")
@@ -231,11 +241,14 @@ class TestEcosystemInterop(unittest.TestCase):
 
         p = subprocess.run(
             [sys.executable, "-m", "whybranch", "handoff", "patchbox", fa, fb, "--toml-only"],
-            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=15,
+            cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
         )
         self.assertEqual(p.returncode, 0, p.stderr)
-        parsed = tomllib.loads(p.stdout)
-        self.assertEqual(parsed["snapshot"]["entry"], "game.exe!can_use_item")
+        if tomllib is not None:
+            parsed = tomllib.loads(p.stdout)
+            self.assertEqual(parsed["snapshot"]["entry"], "game.exe!can_use_item")
+        else:
+            self.assertIn('entry = "game.exe!can_use_item"', p.stdout)
 
         srv = WhyBranchMCPServer()
         resp = srv.handle_message({
