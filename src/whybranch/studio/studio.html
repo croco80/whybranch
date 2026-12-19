@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WhyBranch — Differential Execution Studio</title>
+<style>
+  :root {
+    --bg: #080c14;
+    --panel: #0f1624;
+    --panel-2: #141e30;
+    --border: #22314a;
+    --text: #e2e8f0;
+    --muted: #8b9bb8;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --red: #f43f5e;
+    --red-bg: rgba(244, 63, 94, 0.12);
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.12);
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, Menlo, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    background: linear-gradient(90deg, #0b1220, #10192b);
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #0ea5e9, #a855f7);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-family: var(--mono);
+    color: #fff;
+    font-size: 16px;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+  }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+  .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+  .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button, select {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 13px;
+    font-size: 12.5px;
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button:hover, select:hover { border-color: var(--cyan); background: #1a2842; }
+  button.primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border-color: #38bdf8;
+    font-weight: 600;
+  }
+  button.primary:hover { filter: brightness(1.1); }
+  .container { max-width: 1480px; margin: 0 auto; padding: 18px 24px 40px; }
+
+  /* Executive Diagnosis Banner */
+  .hero {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(56, 189, 248, 0.06));
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .hero-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+  }
+  .hero-lines {
+    font-family: var(--mono);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .hero-line { padding-left: 10px; border-left: 2px solid rgba(245, 158, 11, 0.45); }
+
+  /* KPI strip */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+  }
+  .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .kpi-val { font-size: 18px; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+  .kpi-sub { font-size: 11px; color: var(--muted); }
+
+  /* Timeline minimap */
+  .timeline-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+  }
+  .timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .timeline-bar {
+    display: flex;
+    height: 22px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #0a101d;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .t-seg {
+    height: 100%;
+    min-width: 10px;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .t-seg.aligned { background: rgba(16, 185, 129, 0.32); }
+  .t-seg.preamble { background: rgba(139, 155, 184, 0.25); }
+  .t-seg.divergence { background: var(--amber); cursor: pointer; }
+  .t-seg.divergence.terminal { background: var(--red); }
+  .t-seg.divergence:hover { filter: brightness(1.25); }
+  .t-seg.active { outline: 2px solid #fff; outline-offset: -2px; }
+
+  /* Main layout */
+  .workspace {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .panel-hdr {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .div-list { max-height: 680px; overflow-y: auto; }
+  .div-card {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .div-card:hover { background: rgba(56, 189, 248, 0.06); }
+  .div-card.selected {
+    background: rgba(56, 189, 248, 0.12);
+    border-left: 3px solid var(--cyan);
+  }
+  .div-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    font-family: var(--mono);
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .badge.terminal { background: var(--red-bg); color: var(--red); border: 1px solid rgba(244,63,94,0.4); }
+  .badge.branch { background: rgba(245,158,11,0.14); color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }
+  .badge.loop { background: rgba(167,139,250,0.15); color: var(--purple); border: 1px solid rgba(167,139,250,0.4); }
+  .score-pill { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .div-card-loc { font-family: var(--mono); font-size: 12px; color: var(--cyan); }
+  .div-card-desc { font-size: 12px; color: var(--text); margin-top: 4px; opacity: 0.9; }
+
+  /* Detail tabs */
+  .tabs { display: flex; gap: 4px; }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .tab-btn.active { background: rgba(56, 189, 248, 0.16); color: var(--cyan); }
+  .detail-body { padding: 16px; }
+
+  /* Code / Assembly split table */
+  .code-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    margin: 12px 0 6px;
+  }
+  .code-section-title:first-child { margin-top: 0; }
+  .insn-list {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .insn-row {
+    display: grid;
+    grid-template-columns: 56px 210px 1fr;
+    gap: 10px;
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(34, 49, 74, 0.55);
+    align-items: center;
+  }
+  .insn-row:last-child { border-bottom: none; }
+  .insn-row.cond { background: rgba(245, 158, 11, 0.11); }
+  .insn-row.fork { background: rgba(245, 158, 11, 0.22); font-weight: 700; }
+  .insn-row.side-a { background: var(--red-bg); }
+  .insn-row.side-b { background: var(--green-bg); }
+  .insn-seq { color: var(--muted); font-size: 11px; }
+  .insn-loc { color: var(--cyan); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .insn-txt { color: var(--text); white-space: pre-wrap; word-break: break-word; }
+
+  .split-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  @media (max-width: 820px) { .split-grid { grid-template-columns: 1fr; } }
+  .split-col-hdr {
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 8px 8px 0 0;
+    font-family: var(--mono);
+  }
+  .split-col-hdr.a { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244,63,94,0.4); border-bottom: none; }
+  .split-col-hdr.b { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); border-bottom: none; }
+  .split-col .insn-list { border-radius: 0 0 8px 8px; }
+
+  /* State diff table */
+  table.delta-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+  table.delta-tbl th, table.delta-tbl td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.delta-tbl th { color: var(--muted); font-size: 11px; text-transform: uppercase; background: #0c1320; }
+  .val-a { color: #fda4af; }
+  .val-b { color: #6ee7b7; }
+  .star { color: var(--amber); margin-right: 4px; }
+
+  /* Causal chain */
+  .chain-step {
+    position: relative;
+    padding: 11px 14px;
+    margin-left: 16px;
+    margin-bottom: 10px;
+    border-left: 2px solid var(--purple);
+    background: #0c1322;
+    border-radius: 0 8px 8px 0;
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .chain-step::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    top: 15px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--purple);
+    border: 2px solid var(--bg);
+  }
+  .chain-role { font-size: 10.5px; font-family: var(--mono); color: var(--purple); text-transform: uppercase; font-weight: 700; }
+  .chain-code { font-family: var(--mono); font-size: 12.5px; margin: 4px 0; }
+  .chain-vals { font-family: var(--mono); font-size: 12px; }
+
+  /* Upload modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+    display: none; place-items: center; z-index: 50;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: min(560px, 92vw);
+    padding: 20px;
+  }
+  .modal h3 { margin: 0 0 12px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field input[type="file"], .field input[type="text"] {
+    width: 100%;
+    background: #0b111e;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .empty-state { text-align: center; padding: 60px 24px; color: var(--muted); }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: #10b981; color: #052e16; font-weight: 700;
+    padding: 9px 15px; border-radius: 8px; font-size: 12.5px;
+    opacity: 0; transform: translateY(10px); transition: all 0.2s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-mark">Y?</div>
+    <div>
+      <h1>WhyBranch Studio</h1>
+      <p>Differential Execution Tracer — "Why Did This Happen?"</p>
+    </div>
+  </div>
+  <div class="header-actions" id="headerActions">
+    <select id="demoSelect" style="display:none" title="Load a bundled demo"></select>
+    <button id="uploadBtn" style="display:none">Load Trace Files</button>
+    <button id="copyAiBtn" class="primary">Copy 5-Line AI Diagnosis</button>
+  </div>
+</header>
+
+<div class="container" id="app">
+  <div class="empty-state">Loading differential execution trace...</div>
+</div>
+
+<div class="modal-backdrop" id="uploadModal">
+  <div class="modal">
+    <h3>Compare Two Trace Files</h3>
+    <div class="field">
+      <label>Trace A (e.g. Failing Run — JSONL, Tenet, x64dbg, drcov, GDB/LLDB/WinDbg)</label>
+      <input type="file" id="fileA" />
+    </div>
+    <div class="field">
+      <label>Trace B (e.g. Succeeding Run)</label>
+      <input type="file" id="fileB" />
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field"><label>Label A</label><input type="text" id="labelA" value="Run A (Fail)" /></div>
+      <div class="field"><label>Label B</label><input type="text" id="labelB" value="Run B (Success)" /></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+      <button id="closeModalBtn">Cancel</button>
+      <button id="runUploadBtn" class="primary">Run Differential Analysis</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+const EMBEDDED_DATA = __WHYBRANCH_EMBEDDED_DATA__;
+
+let state = {
+  data: EMBEDDED_DATA,
+  selectedDivId: null,
+  activeTab: "split",
+  serverMode: EMBEDDED_DATA === null,
+};
+
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1900);
+}
+
+function setData(d) {
+  state.data = d;
+  state.selectedDivId = d && d.divergences && d.divergences.length ? d.divergences[0].id : null;
+  render();
+}
+
+function render() {
+  const root = document.getElementById("app");
+  const d = state.data;
+  if (!d) {
+    root.innerHTML = `<div class="empty-state">
+      <h2>No trace diff loaded yet</h2>
+      <p>Select a bundled demo above or click <strong>Load Trace Files</strong> to diff any two execution traces.</p>
+    </div>`;
+    return;
+  }
+
+  const st = d.stats || {};
+  const divs = d.divergences || [];
+  const sel = divs.find(x => x.id === state.selectedDivId) || divs[0] || null;
+  if (sel) state.selectedDivId = sel.id;
+
+  const totalSteps = Math.max(1, (d.timeline || []).reduce((acc, s) => acc + Math.max(1, (s.steps_a || 0) + (s.steps_b || 0)), 0));
+  const timelineHtml = (d.timeline || []).map(seg => {
+    const w = Math.max(2, (((seg.steps_a || 0) + (seg.steps_b || 0)) / totalSteps) * 100);
+    if (seg.kind === "divergence") {
+      const cls = `t-seg divergence ${seg.div_kind === "terminal_divergence" ? "terminal" : ""} ${seg.divergence_id === state.selectedDivId ? "active" : ""}`;
+      return `<div class="${cls}" style="flex:${w}" title="#${seg.divergence_id}: ${esc(seg.one_liner)}" onclick="selectDiv(${seg.divergence_id})"></div>`;
+    }
+    return `<div class="t-seg ${esc(seg.kind)}" style="flex:${w}" title="${esc(seg.kind)}: ${seg.steps_a} vs ${seg.steps_b} steps (${esc(seg.start || '')})"></div>`;
+  }).join("");
+
+  const cardsHtml = divs.length ? divs.map(div => {
+    const bCls = div.kind === "terminal_divergence" ? "terminal" : (div.kind === "loop_variance" ? "loop" : "branch");
+    const bLabel = div.kind === "terminal_divergence" ? "TERMINAL" : (div.kind === "loop_variance" ? "LOOP" : "BRANCH");
+    return `<div class="div-card ${div.id === state.selectedDivId ? "selected" : ""}" onclick="selectDiv(${div.id})">
+      <div class="div-card-top">
+        <span class="badge ${bCls}">#${div.id} ${bLabel}</span>
+        <span class="score-pill">score ${div.score}/100</span>
+      </div>
+      <div class="div-card-loc">${esc(div.fork && div.fork.location ? div.fork.location : "entry")}</div>
+      <div class="div-card-desc">${esc(div.one_liner)}</div>
+    </div>`;
+  }).join("") : `<div style="padding:20px;color:var(--muted)">No control-flow divergences found.</div>`;
+
+  root.innerHTML = `
+    <div class="hero">
+      <div class="hero-top">
+        <div class="hero-title">Why Did This Happen? — Executive Diagnosis</div>
+        <div style="font-size:12px;color:var(--muted);font-family:var(--mono)">${esc(d.label_a)} vs ${esc(d.label_b)}</div>
+      </div>
+      <div class="hero-lines">
+        ${(d.executive_summary || []).map(line => `<div class="hero-line">${esc(line)}</div>`).join("")}
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-label">Identical Stripped</div><div class="kpi-val" style="color:var(--green)">${st.stripped_identical_pct ?? 0}%</div><div class="kpi-sub">${(st.aligned_steps ?? 0).toLocaleString()} aligned steps</div></div>
+      <div class="kpi"><div class="kpi-label">${esc(d.label_a)}</div><div class="kpi-val" style="color:#fda4af">${(st.total_steps_a ?? 0).toLocaleString()}</div><div class="kpi-sub">${esc(d.trace_a)}</div></div>
+      <div class="kpi"><div class="kpi-label">${esc(d.label_b)}</div><div class="kpi-val" style="color:#6ee7b7">${(st.total_steps_b ?? 0).toLocaleString()}</div><div class="kpi-sub">${esc(d.trace_b)}</div></div>
+      <div class="kpi"><div class="kpi-label">Divergences</div><div class="kpi-val" style="color:var(--amber)">${st.divergence_count ?? 0}</div><div class="kpi-sub">arch: ${esc(d.arch)} · ${st.duration_ms ?? 0}ms</div></div>
+      <div class="kpi"><div class="kpi-label">ASLR / Loops</div><div class="kpi-val" style="color:var(--cyan)">${st.aslr_slide && st.aslr_slide !== "0x0" ? esc(st.aslr_slide) : "aligned"}</div><div class="kpi-sub">loops folded: ${st.loops_folded_a ?? 0} / ${st.loops_folded_b ?? 0}</div></div>
+    </div>
+
+    <div class="timeline-box">
+      <div class="timeline-header">
+        <span>Execution Spine Timeline (click any crimson/amber fork to inspect)</span>
+        <span>Green = aligned identical spine · Amber = reconverging branch · Red = terminal divergence</span>
+      </div>
+      <div class="timeline-bar">${timelineHtml}</div>
+    </div>
+
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-hdr"><span>Ranked Divergences (${divs.length})</span></div>
+        <div class="div-list">${cardsHtml}</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span>${sel ? `Divergence #${sel.id} — ${esc(sel.fork.location || "entry")}` : "Details"}</span>
+          <div class="tabs">
+            <button class="tab-btn ${state.activeTab === "split" ? "active" : ""}" onclick="setTab('split')">Split Execution</button>
+            <button class="tab-btn ${state.activeTab === "state" ? "active" : ""}" onclick="setTab('state')">State Diff</button>
+            <button class="tab-btn ${state.activeTab === "causal" ? "active" : ""}" onclick="setTab('causal')">Causal Back-Slice</button>
+            <button class="tab-btn ${state.activeTab === "calls" ? "active" : ""}" onclick="setTab('calls')">Call Tree</button>
+          </div>
+        </div>
+        <div class="detail-body">${renderDetailTab(d, sel)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDetailTab(d, sel) {
+  if (state.activeTab === "calls") {
+    const ct = d.call_tree_diff || {};
+    const mkList = (arr, cls, fn) => arr && arr.length
+      ? arr.map(x => `<div class="insn-row ${cls}"><span class="insn-seq">fn</span><span class="insn-loc">${esc(x.function)}</span><span class="insn-txt">${esc(fn(x))}</span></div>`).join("")
+      : `<div style="padding:10px;color:var(--muted);font-size:12px">None</div>`;
+    return `
+      <div class="code-section-title">Called ONLY in ${esc(d.label_a)}</div>
+      <div class="insn-list">${mkList(ct.only_in_a, "side-a", x => `${x.calls_a}x`)}</div>
+      <div class="code-section-title">Called ONLY in ${esc(d.label_b)}</div>
+      <div class="insn-list">${mkList(ct.only_in_b, "side-b", x => `${x.calls_b}x`)}</div>
+      <div class="code-section-title">Differing Return Values</div>
+      <div class="insn-list">${mkList(ct.return_diffs, "cond", x => `A: ${JSON.stringify(x.returns_a)}  vs  B: ${JSON.stringify(x.returns_b)}`)}</div>
+    `;
+  }
+
+  if (!sel) return `<div style="color:var(--muted)">No divergence selected.</div>`;
+
+  if (state.activeTab === "state") {
+    const deltas = sel.state_deltas || [];
+    if (!deltas.length) return `<div style="color:var(--muted)">No register, memory, or local variable snapshots were recorded at this fork.</div>`;
+    return `<table class="delta-tbl">
+      <thead><tr><th>State</th><th>Kind</th><th>${esc(d.label_a)}</th><th>${esc(d.label_b)}</th></tr></thead>
+      <tbody>
+        ${deltas.map(s => `<tr>
+          <td>${s.relevant ? '<span class="star" title="Directly referenced by condition/branch">★</span>' : ""}${esc(s.name)}</td>
+          <td style="color:var(--muted)">${esc(s.kind)}</td>
+          <td class="val-a">${esc(s.value_a)}${s.address_a ? ` <span style="color:var(--muted)">@${esc(s.address_a)}</span>` : ""}</td>
+          <td class="val-b">${esc(s.value_b)}${s.address_b ? ` <span style="color:var(--muted)">@${esc(s.address_b)}</span>` : ""}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>`;
+  }
+
+  if (state.activeTab === "causal") {
+    const chain = sel.causal_chain || [];
+    if (!chain.length) return `<div style="color:var(--muted)">No earlier register/memory/local origin was found within the back-slice window.</div>`;
+    return chain.map(c => `<div class="chain-step">
+      <div class="chain-role">${esc(c.role)} · step #${c.seq_a} · ${esc(c.location)}</div>
+      <div class="chain-code">${esc(c.instruction)}</div>
+      <div class="chain-vals"><span style="color:var(--muted)">${esc(c.variable)}:</span> <span class="val-a">${esc(c.value_a)}</span> → vs → <span class="val-b">${esc(c.value_b)}</span></div>
+    </div>`).join("");
+  }
+
+  // Default: Split Execution view
+  const condSeq = sel.condition ? sel.condition.seq_a : -999;
+  const forkSeq = sel.fork ? sel.fork.seq_a : -999;
+  const ctxHtml = (sel.context_before || []).map(pair => {
+    const ev = pair.a;
+    const cls = ev.seq === forkSeq ? "fork" : (ev.seq === condSeq ? "cond" : "");
+    const tag = ev.seq === forkSeq ? "FORK" : (ev.seq === condSeq ? "COND" : `#${ev.seq}`);
+    return `<div class="insn-row ${cls}">
+      <span class="insn-seq">${tag}</span>
+      <span class="insn-loc">${esc(ev.location)}</span>
+      <span class="insn-txt">${esc(ev.text)}</span>
+    </div>`;
+  }).join("");
+
+  const mkPath = (arr, cls) => arr && arr.length
+    ? arr.map(ev => `<div class="insn-row ${cls}">
+        <span class="insn-seq">#${ev.seq}</span>
+        <span class="insn-loc">${esc(ev.location)}</span>
+        <span class="insn-txt">${esc(ev.text)}${ev.symbol ? `  ; ${esc(ev.symbol)}` : ""}</span>
+      </div>`).join("")
+    : `<div style="padding:10px;color:var(--muted);font-size:12px;font-family:var(--mono)">(skipped / ended)</div>`;
+
+  const reconvNote = sel.reconverged
+    ? `<div style="margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--muted)">↳ Paths reconverged at <span style="color:var(--cyan)">${esc(sel.reconverge_location)}</span></div>`
+    : `<div style="margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--red)">↳ TERMINAL DIVERGENCE — paths never reconverged</div>`;
+
+  return `
+    <div class="code-section-title">Aligned Execution Leading Into Fork</div>
+    <div class="insn-list">${ctxHtml || '<div style="padding:10px;color:var(--muted)">No aligned prefix</div>'}</div>
+    <div class="split-grid">
+      <div class="split-col">
+        <div class="split-col-hdr a">${esc(d.label_a)} — ${esc(sel.fork.outcome_a || "path A")} (${sel.divergent_steps_a} steps)</div>
+        <div class="insn-list">${mkPath(sel.path_a_preview, "side-a")}</div>
+      </div>
+      <div class="split-col">
+        <div class="split-col-hdr b">${esc(d.label_b)} — ${esc(sel.fork.outcome_b || "path B")} (${sel.divergent_steps_b} steps)</div>
+        <div class="insn-list">${mkPath(sel.path_b_preview, "side-b")}</div>
+      </div>
+    </div>
+    ${reconvNote}
+  `;
+}
+
+window.selectDiv = (id) => { state.selectedDivId = id; render(); };
+window.setTab = (t) => { state.activeTab = t; render(); };
+
+document.getElementById("copyAiBtn").onclick = () => {
+  if (!state.data) return;
+  const txt = (state.data.executive_summary || []).join("\n");
+  navigator.clipboard.writeText(txt).then(() => showToast("Copied 5-line diagnosis!"));
+};
+
+// Server-mode initialization (when served via `whybranch studio`)
+async function initServerMode() {
+  try {
+    const r = await fetch("/api/state");
+    if (!r.ok) return;
+    const payload = await r.json();
+    document.getElementById("uploadBtn").style.display = "inline-block";
+    if (payload.demos && payload.demos.length) {
+      const sel = document.getElementById("demoSelect");
+      sel.style.display = "inline-block";
+      sel.innerHTML = `<option value="">Switch Demo...</option>` +
+        payload.demos.map(dm => `<option value="${esc(dm.id)}">${esc(dm.title)}</option>`).join("");
+      sel.onchange = async () => {
+        if (!sel.value) return;
+        const dr = await fetch(`/api/demo?kind=${encodeURIComponent(sel.value)}`);
+        if (dr.ok) setData(await dr.json());
+      };
+    }
+    if (payload.result) setData(payload.result);
+  } catch (_) {}
+}
+
+document.getElementById("uploadBtn").onclick = () => document.getElementById("uploadModal").classList.add("open");
+document.getElementById("closeModalBtn").onclick = () => document.getElementById("uploadModal").classList.remove("open");
+document.getElementById("runUploadBtn").onclick = async () => {
+  const fa = document.getElementById("fileA").files[0];
+  const fb = document.getElementById("fileB").files[0];
+  if (!fa || !fb) { showToast("Select both Trace A and Trace B"); return; }
+  const textA = await fa.text();
+  const textB = await fb.text();
+  const resp = await fetch("/api/diff", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name_a: fa.name, content_a: textA,
+      name_b: fb.name, content_b: textB,
+      label_a: document.getElementById("labelA").value || "Run A (Fail)",
+      label_b: document.getElementById("labelB").value || "Run B (Success)",
+    }),
+  });
+  if (resp.ok) {
+    document.getElementById("uploadModal").classList.remove("open");
+    setData(await resp.json());
+    showToast("Diff complete!");
+  } else {
+    showToast("Error diffing traces");
+  }
+};
+
+if (state.data !== null) {
+  render();
+} else {
+  initServerMode();
+}
+</script>
+</body>
+</html>

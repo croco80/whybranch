@@ -1,0 +1,17 @@
+{"type": "header", "arch": "x86_64", "target": "game.exe", "scenario": "Consensus Fail #1 (timer_tick fired, gc skipped, cache hit, item blocked)"}
+{"addr": "0x14002900", "symbol": "handle_use_item+0x0", "disasm": "push rbp", "regs": {"rax": "0x0", "rcx": "0x20841000", "r8": "0x1", "r9": "0x0", "r10": "0x1", "rflags": "0x202"}}
+{"addr": "0x14002904", "symbol": "check_timer_tick+0x0", "disasm": "test r8d, r8d", "regs": {"rax": "0x0", "rcx": "0x20841000", "r8": "0x1", "rflags": "0x202"}}
+{"addr": "0x14002907", "symbol": "check_timer_tick+0x3", "disasm": "jz 0x14002920", "bytes": "7417", "regs": {"rax": "0x0", "rcx": "0x20841000", "r8": "0x1", "rflags": "0x202"}}
+{"addr": "0x14002909", "symbol": "flush_timer_metrics+0x0", "disasm": "inc qword ptr [r11]", "regs": {"rax": "0x0", "rcx": "0x20841000", "r8": "0x1", "rflags": "0x202"}}
+{"addr": "0x1400290d", "symbol": "flush_timer_metrics+0x4", "disasm": "mov r8d, 0", "regs": {"rax": "0x0", "rcx": "0x20841000", "r8": "0x0", "rflags": "0x202"}}
+{"addr": "0x14002920", "symbol": "gc_poll_step+0x0", "disasm": "test r9d, r9d", "regs": {"rax": "0x0", "rcx": "0x20841000", "r9": "0x0", "rflags": "0x246"}}
+{"addr": "0x14002923", "symbol": "gc_poll_step+0x3", "disasm": "jz 0x14002940", "bytes": "741b", "regs": {"rax": "0x0", "rcx": "0x20841000", "r9": "0x0", "rflags": "0x246"}}
+{"addr": "0x14002940", "symbol": "cache_lookup_item+0x0", "disasm": "test r10d, r10d", "regs": {"rax": "0x0", "rcx": "0x20841000", "r10": "0x1", "rflags": "0x202"}}
+{"addr": "0x14002943", "symbol": "cache_lookup_item+0x3", "disasm": "jz 0x14002960", "bytes": "741b", "regs": {"rax": "0x0", "rcx": "0x20841000", "r10": "0x1", "rflags": "0x202"}}
+{"addr": "0x14002945", "symbol": "cache_hit_fastpath+0x0", "disasm": "mov eax, 1", "regs": {"rax": "0x1", "rcx": "0x20841000", "rflags": "0x202"}}
+{"addr": "0x14002960", "symbol": "can_use_item+0x0", "disasm": "movzx eax, byte ptr [rcx+0x44]", "regs": {"rax": "0x0", "rcx": "0x20841000", "rflags": "0x202"}, "mem_reads": [{"addr": "0x20841044", "value": "0x00", "size": 1, "expr": "[rcx+0x44]"}]}
+{"addr": "0x14002a10", "symbol": "can_use_item+0x20", "disasm": "cmp byte ptr [rcx+0x44], 1", "regs": {"rax": "0x0", "rcx": "0x20841000", "rflags": "0x202"}, "mem_reads": [{"addr": "0x20841044", "value": "0x00", "size": 1, "expr": "[rcx+0x44]"}]}
+{"addr": "0x14002a14", "symbol": "can_use_item+0x24", "disasm": "jne 0x14002a48", "bytes": "7532", "regs": {"rax": "0x0", "rcx": "0x20841000", "rflags": "0x297"}}
+{"addr": "0x14002a48", "symbol": "err_cannot_use_item+0x0", "disasm": "mov eax, 0x80070005", "regs": {"rax": "0x80070005", "rcx": "0x20841000", "rflags": "0x297"}}
+{"addr": "0x14002a4d", "symbol": "err_cannot_use_item+0x5", "disasm": "call play_denied_sfx", "regs": {"rax": "0x80070005", "rcx": "0x20841000", "rflags": "0x297"}}
+{"addr": "0x14002a52", "symbol": "err_cannot_use_item+0xa", "disasm": "ret", "regs": {"rax": "0x80070005", "rcx": "0x20841000", "rflags": "0x297"}}

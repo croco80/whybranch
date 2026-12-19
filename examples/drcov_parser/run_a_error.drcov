@@ -1,0 +1,15 @@
+DRCOV VERSION: 2
+DRCOV FLAVOR: drcov
+Module Table: version 2, count 2
+Columns: id, base, end, entry, checksum, timestamp, path
+ 0, 0x00007ff610000000, 0x00007ff610100000, 0x00007ff610001000, 0x0, 0x0, C:\app\parser.exe
+ 1, 0x00007ff620000000, 0x00007ff620050000, 0x00007ff620001000, 0x0, 0x0, C:\Windows\System32\ntdll.dll
+BB Table: 8 bbs
+module[  0]: 0x00001000, 24
+module[  0]: 0x00001018, 18
+module[  0]: 0x00001030, 32
+module[  0]: 0x00001050, 12
+module[  0]: 0x0000105c, 16
+module[  0]: 0x00001200, 22
+module[  0]: 0x00001216, 14
+module[  0]: 0x00001224, 10

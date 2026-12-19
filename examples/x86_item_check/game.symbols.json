@@ -1,0 +1,16 @@
+{
+  "module": "game.exe",
+  "functions": [
+    {"name": "handle_use_item", "rva": "0x2900", "size": 16},
+    {"name": "scan_inventory_slot", "rva": "0x2910", "size": 16},
+    {"name": "log_debug_cache", "rva": "0x2920", "size": 16},
+    {"name": "can_use_item", "rva": "0x2930", "size": 230},
+    {"name": "use_item_effect", "rva": "0x2a16", "size": 32},
+    {"name": "err_cannot_use_item", "rva": "0x2a48", "size": 32}
+  ],
+  "structs": {
+    "+0x40": "ItemState.is_owned",
+    "+0x44": "ItemState.is_ready",
+    "+0x48": "ItemState.charges"
+  }
+}

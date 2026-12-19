@@ -1,0 +1,17 @@
+# GDB trace log — Run B (Feature Allowed)
+=> 0x00005555555551a0 <check_feature+0>:  push   rbp
+rax=0x0 rbx=0x7fffffffe100 rdi=0x5555555592a0 rflags=0x202
+=> 0x00005555555551a1 <check_feature+1>:  mov    rbp,rsp
+=> 0x00005555555551a4 <check_feature+4>:  mov    eax,DWORD PTR [rdi+0x14]
+rax=0x8 rdi=0x5555555592a0 rflags=0x202
+=> 0x00005555555551a7 <check_feature+7>:  and    eax,0x8
+rax=0x8 rdi=0x5555555592a0 rflags=0x202
+=> 0x00005555555551aa <check_feature+10>: test   eax,eax
+rax=0x8 rdi=0x5555555592a0 rflags=0x202
+=> 0x00005555555551ac <check_feature+12>: je     0x5555555551d0
+rax=0x8 rdi=0x5555555592a0 rflags=0x202
+=> 0x00005555555551ae <feature_allowed+0>: mov   eax,0x1
+rax=0x1 rflags=0x202
+=> 0x00005555555551b3 <feature_allowed+5>: call   0x555555555240
+=> 0x00005555555551b8 <feature_allowed+10>: pop   rbp
+=> 0x00005555555551b9 <feature_allowed+11>: ret

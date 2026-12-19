@@ -1,0 +1,16 @@
+# GDB trace log — Run A (Feature Denied)
+=> 0x00005555555551a0 <check_feature+0>:  push   rbp
+rax=0x0 rbx=0x7fffffffe100 rdi=0x5555555592a0 rflags=0x202
+=> 0x00005555555551a1 <check_feature+1>:  mov    rbp,rsp
+=> 0x00005555555551a4 <check_feature+4>:  mov    eax,DWORD PTR [rdi+0x14]
+rax=0x0 rdi=0x5555555592a0 rflags=0x202
+=> 0x00005555555551a7 <check_feature+7>:  and    eax,0x8
+rax=0x0 rdi=0x5555555592a0 rflags=0x246
+=> 0x00005555555551aa <check_feature+10>: test   eax,eax
+rax=0x0 rdi=0x5555555592a0 rflags=0x246
+=> 0x00005555555551ac <check_feature+12>: je     0x5555555551d0
+rax=0x0 rdi=0x5555555592a0 rflags=0x246
+=> 0x00005555555551d0 <feature_denied+0>: mov    eax,0x0
+rax=0x0 rflags=0x246
+=> 0x00005555555551d5 <feature_denied+5>: pop    rbp
+=> 0x00005555555551d6 <feature_denied+6>: ret

@@ -1,0 +1,15 @@
+{"type": "header", "arch": "x86_64", "target": "game.exe", "scenario": "Consensus OK #3 (timer skipped, gc skipped, cache miss, item used)"}
+{"addr": "0x140a2900", "symbol": "handle_use_item+0x0", "disasm": "push rbp", "regs": {"rax": "0x0", "rcx": "0x32841000", "r8": "0x0", "r9": "0x0", "r10": "0x0", "rflags": "0x202"}}
+{"addr": "0x140a2904", "symbol": "check_timer_tick+0x0", "disasm": "test r8d, r8d", "regs": {"rax": "0x0", "rcx": "0x32841000", "r8": "0x0", "rflags": "0x246"}}
+{"addr": "0x140a2907", "symbol": "check_timer_tick+0x3", "disasm": "jz 0x140a2920", "bytes": "7417", "regs": {"rax": "0x0", "rcx": "0x32841000", "r8": "0x0", "rflags": "0x246"}}
+{"addr": "0x140a2920", "symbol": "gc_poll_step+0x0", "disasm": "test r9d, r9d", "regs": {"rax": "0x0", "rcx": "0x32841000", "r9": "0x0", "rflags": "0x246"}}
+{"addr": "0x140a2923", "symbol": "gc_poll_step+0x3", "disasm": "jz 0x140a2940", "bytes": "741b", "regs": {"rax": "0x0", "rcx": "0x32841000", "r9": "0x0", "rflags": "0x246"}}
+{"addr": "0x140a2940", "symbol": "cache_lookup_item+0x0", "disasm": "test r10d, r10d", "regs": {"rax": "0x0", "rcx": "0x32841000", "r10": "0x0", "rflags": "0x246"}}
+{"addr": "0x140a2943", "symbol": "cache_lookup_item+0x3", "disasm": "jz 0x140a2960", "bytes": "741b", "regs": {"rax": "0x0", "rcx": "0x32841000", "r10": "0x0", "rflags": "0x246"}}
+{"addr": "0x140a2960", "symbol": "can_use_item+0x0", "disasm": "movzx eax, byte ptr [rcx+0x44]", "regs": {"rax": "0x1", "rcx": "0x32841000", "rflags": "0x202"}, "mem_reads": [{"addr": "0x32841044", "value": "0x01", "size": 1, "expr": "[rcx+0x44]"}]}
+{"addr": "0x140a2a10", "symbol": "can_use_item+0x20", "disasm": "cmp byte ptr [rcx+0x44], 1", "regs": {"rax": "0x1", "rcx": "0x32841000", "rflags": "0x202"}, "mem_reads": [{"addr": "0x32841044", "value": "0x01", "size": 1, "expr": "[rcx+0x44]"}]}
+{"addr": "0x140a2a14", "symbol": "can_use_item+0x24", "disasm": "jne 0x140a2a48", "bytes": "7532", "regs": {"rax": "0x1", "rcx": "0x32841000", "rflags": "0x246"}}
+{"addr": "0x140a2a16", "symbol": "use_item_effect+0x0", "disasm": "dec dword ptr [rcx+0x48]", "regs": {"rax": "0x1", "rcx": "0x32841000", "rflags": "0x202"}}
+{"addr": "0x140a2a19", "symbol": "use_item_effect+0x3", "disasm": "call apply_buff_effect", "regs": {"rax": "0x1", "rcx": "0x32841000", "rflags": "0x202"}}
+{"addr": "0x140a2a1e", "symbol": "use_item_effect+0x8", "disasm": "xor eax, eax", "regs": {"rax": "0x0", "rcx": "0x32841000", "rflags": "0x246"}}
+{"addr": "0x140a2a20", "symbol": "use_item_effect+0xa", "disasm": "ret", "regs": {"rax": "0x0", "rcx": "0x32841000", "rflags": "0x246"}}

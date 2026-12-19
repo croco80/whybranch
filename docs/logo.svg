@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 156" width="680" height="156" role="img" aria-label="WhyBranch — Differential Execution Tracer">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090e1a" />
+      <stop offset="100%" stop-color="#111a2e" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="55%" stop-color="#a78bfa" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <linearGradient id="branchA" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#f43f5e" />
+    </linearGradient>
+    <linearGradient id="branchB" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+  </defs>
+
+  <rect width="680" height="156" rx="18" fill="url(#bg)" stroke="#22314a" stroke-width="1.5" />
+
+  <!-- Stylized Execution Fork Icon -->
+  <g transform="translate(30, 28)">
+    <rect x="0" y="0" width="100" height="100" rx="16" fill="#0d1526" stroke="#263854" stroke-width="1.5" />
+    <!-- Aligned spine -->
+    <line x1="16" y1="50" x2="46" y2="50" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" />
+    <!-- Fork A (Fail - Crimson) -->
+    <path d="M 46 50 C 60 50, 62 28, 84 28" fill="none" stroke="url(#branchA)" stroke-width="5" stroke-linecap="round" />
+    <!-- Fork B (Success - Emerald) -->
+    <path d="M 46 50 C 60 50, 62 72, 84 72" fill="none" stroke="url(#branchB)" stroke-width="5" stroke-linecap="round" />
+    <!-- Nodes -->
+    <circle cx="18" cy="50" r="5" fill="#38bdf8" />
+    <circle cx="46" cy="50" r="7.5" fill="#f59e0b" stroke="#090e1a" stroke-width="2" />
+    <circle cx="84" cy="28" r="5.5" fill="#f43f5e" />
+    <circle cx="84" cy="72" r="5.5" fill="#10b981" />
+  </g>
+
+  <!-- Title & Tagline -->
+  <text x="154" y="70" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="800" fill="#f8fafc" letter-spacing="-1">
+    Why<tspan fill="url(#accent)">Branch</tspan>
+  </text>
+  <text x="156" y="102" font-family="ui-monospace, SFMono-Regular, Cascadia Code, Consolas, monospace" font-size="14.5" fill="#94a3b8">
+    Differential Execution Tracer · "Why Did This Happen?"
+  </text>
+  <text x="156" y="126" font-family="ui-monospace, SFMono-Regular, Cascadia Code, Consolas, monospace" font-size="12" fill="#38bdf8">
+    CLI · MCP Server · Interactive Studio · Zero Dependencies
+  </text>
+</svg>

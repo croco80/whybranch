@@ -1,0 +1,10 @@
+{
+  "module": "parser.exe",
+  "functions": [
+    {"name": "parse_document", "rva": "0x1000", "size": 48},
+    {"name": "read_chunk_header", "rva": "0x1030", "size": 32},
+    {"name": "verify_chunk_crc", "rva": "0x1050", "size": 28},
+    {"name": "decode_payload", "rva": "0x106c", "size": 120},
+    {"name": "err_corrupt_header", "rva": "0x1200", "size": 64}
+  ]
+}

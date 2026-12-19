@@ -1,0 +1,15 @@
+# Tenet delta-encoded execution trace — Run B (Packet Accepted)
+# module: netcore.dll base=0x180000000 size=0x100000
+rip=0x180012000,rax=0x0,rcx=0x7f100000,rdx=0x40,rflags=0x202 ; validate_packet+0x0 | push rbx
+rip=0x180012002,rbx=0x7f100000 ; validate_packet+0x2 | mov rbx, rcx
+rip=0x180012005,eax=0x2,mr=0x7f100000:02000000 ; validate_packet+0x5 | mov eax, dword ptr [rbx]
+rip=0x180012008,rflags=0x246 ; validate_packet+0x8 | cmp eax, 2
+rip=0x18001200b ; validate_packet+0xb | jne 0x180012050
+rip=0x18001200d,mr=0x7f10000c:04 ; validate_packet+0xd | movzx ecx, byte ptr [rbx+0xc]
+rip=0x180012011,rcx=0x4 ; validate_packet+0x11 | test cl, 0x04
+rip=0x180012014,rflags=0x202 ; validate_packet+0x14 | jz 0x180012050
+rip=0x180012016,rax=0x0 ; accept_packet+0x0 | xor eax, eax
+rip=0x180012018,mw=0x7f100024:01000000 ; accept_packet+0x2 | mov dword ptr [rbx+0x24], 1
+rip=0x18001201f ; accept_packet+0x9 | call dispatch_frame
+rip=0x180012024 ; accept_packet+0xe | pop rbx
+rip=0x180012025 ; accept_packet+0xf | ret

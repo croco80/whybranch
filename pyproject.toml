@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whybranch"
+version = "0.1.0"
+description = "Differential Execution Tracer ('Why Did This Happen?') — CLI, Interactive Studio, and MCP Server for pinpointing exact branch and state divergences between two execution traces."
+readme = "README.md"
+license = { text = "MIT OR Apache-2.0" }
+requires-python = ">=3.10"
+authors = [
+  { name = "WhyBranch Contributors" }
+]
+keywords = [
+  "reverse-engineering",
+  "differential-debugging",
+  "execution-trace",
+  "trace-diff",
+  "mcp",
+  "model-context-protocol",
+  "debugging",
+  "dynamic-analysis",
+  "tenet",
+  "x64dbg",
+  "drcov",
+  "gdb",
+  "lldb",
+  "frida",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: MIT License",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Debuggers",
+  "Topic :: Security",
+]
+dependencies = []
+
+[project.optional-dependencies]
+disasm = ["capstone>=5.0"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+whybranch = "whybranch.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/croco80/whybranch"
+Repository = "https://github.com/croco80/whybranch"
+Issues = "https://github.com/croco80/whybranch/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+whybranch = ["studio/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

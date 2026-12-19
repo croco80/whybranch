@@ -1,0 +1,270 @@
+"""Cross-tool interoperability handoffs for StructLens, PatchBox, and ChronoLift.
+
+Turns a WhyBranch differential diagnosis into ready-to-run artifacts and MCP
+tool-call sequences for sibling reverse-engineering tools:
+  - StructLens: `inspect_object` / `annotate_field` hints for diverging struct offsets
+  - PatchBox:   Declarative `patchbox.toml` test harness + MCP sandbox handoff
+  - ChronoLift: Deterministic VM trace-event & backward-slice target descriptor
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from whybranch.models import DiffResult, Divergence
+
+_MEM_BASE_OFF_RE = re.compile(r"\[([a-zA-Z0-9_]+)\s*\+\s*(0x[0-9a-fA-F]+|\d+)\]")
+
+
+def _select_divergence(result: DiffResult, divergence_id: int = 1) -> Divergence:
+    for d in result.divergences:
+        if d.id == divergence_id:
+            return d
+    if result.divergences:
+        return result.divergences[0]
+    raise ValueError("DiffResult contains no divergences to hand off.")
+
+
+def build_structlens_handoff(result: DiffResult, *, divergence_id: int = 1) -> dict[str, Any]:
+    """Build StructLens MCP calls (`inspect_object`, `annotate_field`) from a WhyBranch divergence."""
+    div = _select_divergence(result, divergence_id)
+    cond = div.condition_event_a or div.fork_event_a
+    cond_b = div.condition_event_b or div.fork_event_b
+
+    discovered_fields: list[dict[str, Any]] = []
+    mcp_calls: list[dict[str, Any]] = []
+
+    for sd in div.state_deltas:
+        if sd.kind != "memory":
+            continue
+        m = _MEM_BASE_OFF_RE.search(sd.name)
+        base_reg = m.group(1).lower() if m else ""
+        field_off = int(m.group(2), 0) if m else 0
+        base_addr_a = cond.regs.get(base_reg, 0) if (cond and base_reg) else 0
+        base_addr_b = cond_b.regs.get(base_reg, 0) if (cond_b and base_reg) else 0
+
+        entry = {
+            "expr": sd.name,
+            "base_register": base_reg,
+            "offset": f"0x{field_off:x}",
+            "offset_int": field_off,
+            "base_addr_a": f"0x{base_addr_a:x}" if base_addr_a else "",
+            "base_addr_b": f"0x{base_addr_b:x}" if base_addr_b else "",
+            "value_a": sd.value_a,
+            "value_b": sd.value_b,
+        }
+        discovered_fields.append(entry)
+
+        if base_addr_a:
+            mcp_calls.append({
+                "server": "structlens",
+                "tool": "inspect_object",
+                "arguments": {
+                    "addr": f"0x{base_addr_a:x}",
+                    "size": max(0x100, (field_off + 0x40) & ~0xF),
+                    "max_depth": 2,
+                },
+            })
+        mcp_calls.append({
+            "server": "structlens",
+            "tool": "annotate_field",
+            "arguments": {
+                "offset": field_off,
+                "comment": (
+                    f"WhyBranch divergence #{div.id} at {div.fork_event_a.display_address() if div.fork_event_a else ''}: "
+                    f"{result.label_a}={sd.value_a} vs {result.label_b}={sd.value_b}"
+                ),
+            },
+        })
+
+    return {
+        "target_tool": "structlens",
+        "divergence_id": div.id,
+        "summary": div.one_liner,
+        "discovered_fields": discovered_fields,
+        "mcp_calls": mcp_calls,
+        "next_step": (
+            "Run StructLens `export_code(format='json')` to save `graph.json`, then pass "
+            "`symbols: ['graph.json']` back into WhyBranch `diff_traces` or `consensus_diff_traces` "
+            "for full semantic C++ field names and VTable method labels."
+        ),
+    }
+
+
+def build_patchbox_handoff(
+    result: DiffResult,
+    *,
+    divergence_id: int = 1,
+    snapshot_path: str = "snapshots/target.pbsnap",
+    abi: str = "",
+    structlens_json_path: str = "",
+) -> dict[str, Any]:
+    """Generate a ready-to-run PatchBox `patchbox.toml` harness and MCP handoff sequence."""
+    div = _select_divergence(result, divergence_id)
+    fork_ev = div.fork_event_a
+    cond_ev = div.condition_event_a or fork_ev
+
+    chosen_abi = abi or ("aapcs64" if result.arch == "arm64" else "win64")
+    mod = (fork_ev.module if fork_ev else "") or "target.dll"
+    func = (fork_ev.base_func_name() if fork_ev else "") or "target_function"
+    entry_sym = f"{mod}!{func}" if mod and func else (fork_ev.display_address() if fork_ev else "0x0")
+    branch_addr = f"0x{fork_ev.address:x}" if (fork_ev and fork_ev.address) else "0x0"
+
+    # Infer expected return value from Run B call-tree return diffs if present
+    expected_ret = None
+    for rd in result.call_tree_diff.return_diffs:
+        if rd.get("function") == func and rd.get("returns_b"):
+            expected_ret = rd["returns_b"][0]
+            break
+
+    ret_assert_line = ""
+    if expected_ret is not None:
+        try:
+            ret_int = int(str(expected_ret), 0)
+            ret_assert_line = f"return_value = {{ eq = {ret_int} }}\n"
+        except ValueError:
+            pass
+
+    toml_lines = [
+        "# Auto-generated by WhyBranch -> PatchBox Handoff",
+        f"# Root Cause: {div.one_liner}",
+        "",
+        "[snapshot]",
+        f'path = "{snapshot_path}"',
+        f'abi = "{chosen_abi}"',
+        f'entry = "{entry_sym}"',
+        "max_instructions = 50000",
+        "",
+    ]
+    if structlens_json_path:
+        toml_lines.extend([
+            "[structs]",
+            f'structlens_json = "{structlens_json_path}"',
+            "",
+        ])
+
+    toml_lines.extend([
+        "[[hook]]",
+        f'name = "verify_{func}_behavior"',
+        f'target = "{entry_sym}"',
+        'mode = "detour"',
+        'source = "hooks/candidate_hook.asm"',
+        "",
+        "[hook.assert]",
+        "no_crash = true",
+        "abi_clean = true",
+    ])
+    if ret_assert_line:
+        toml_lines.append(ret_assert_line.rstrip())
+    toml_lines.append("")
+
+    patchbox_toml = "\n".join(toml_lines)
+
+    mcp_calls: list[dict[str, Any]] = [
+        {
+            "server": "patchbox",
+            "tool": "patchbox_load_snapshot",
+            "arguments": {"path": snapshot_path, "entry": entry_sym, "abi": chosen_abi},
+        },
+    ]
+    if structlens_json_path:
+        mcp_calls.append({
+            "server": "patchbox",
+            "tool": "patchbox_define_struct",
+            "arguments": {"session_id": "<from_load_snapshot>", "structlens_json": structlens_json_path},
+        })
+    mcp_calls.extend([
+        {
+            "server": "patchbox",
+            "tool": "patchbox_disassemble",
+            "arguments": {"session_id": "<from_load_snapshot>", "address": branch_addr, "count": 12},
+        },
+        {
+            "server": "patchbox",
+            "tool": "patchbox_run_baseline",
+            "arguments": {"session_id": "<from_load_snapshot>", "entry": entry_sym},
+        },
+    ])
+
+    return {
+        "target_tool": "patchbox",
+        "divergence_id": div.id,
+        "summary": div.one_liner,
+        "entry": entry_sym,
+        "branch_address": branch_addr,
+        "condition_instruction": cond_ev.display_text() if cond_ev else "",
+        "patchbox_toml": patchbox_toml,
+        "mcp_calls": mcp_calls,
+    }
+
+
+def build_chronolift_handoff(result: DiffResult, *, divergence_id: int = 1) -> dict[str, Any]:
+    """Export a ChronoLift-compatible trace-diff & backward-slice target descriptor."""
+    div = _select_divergence(result, divergence_id)
+    fork_ev = div.fork_event_a
+    mem_delta = next((d for d in div.state_deltas if d.kind == "memory"), None)
+
+    def _to_cl_events(events: list[Any]) -> list[dict[str, Any]]:
+        out = []
+        for idx, ev in enumerate(events):
+            mr = None
+            if ev.mem_reads:
+                m0 = ev.mem_reads[0]
+                try:
+                    mv = int(m0.value, 0)
+                except ValueError:
+                    mv = 0
+                mr = [m0.address, m0.size or 4, mv]
+            mw = None
+            if ev.mem_writes:
+                w0 = ev.mem_writes[0]
+                try:
+                    wv = int(w0.value, 0)
+                except ValueError:
+                    wv = 0
+                mw = [w0.address, w0.size or 4, 0, wv]
+            out.append({
+                "step": ev.seq,
+                "tick": idx,
+                "rip": ev.address,
+                "disasm": ev.display_text(),
+                "mem_read": mr,
+                "mem_write": mw,
+            })
+        return out
+
+    return {
+        "target_tool": "chronolift",
+        "divergence_id": div.id,
+        "summary": div.one_liner,
+        "fork_rip": f"0x{fork_ev.address:x}" if (fork_ev and fork_ev.address) else "0x0",
+        "backward_slice_target_addr": mem_delta.address_a if mem_delta else "",
+        "causal_chain": [c.to_dict() for c in div.causal_chain],
+        "aligned_prefix_events": _to_cl_events([a for a, _b in div.context_before]),
+        "path_a_events": _to_cl_events(div.path_a_preview),
+        "path_b_events": _to_cl_events(div.path_b_preview),
+    }
+
+
+def export_handoff(
+    result: DiffResult,
+    target_tool: str,
+    *,
+    divergence_id: int = 1,
+    snapshot_path: str = "snapshots/target.pbsnap",
+    structlens_json_path: str = "",
+) -> dict[str, Any]:
+    t = target_tool.lower().strip()
+    if t == "structlens":
+        return build_structlens_handoff(result, divergence_id=divergence_id)
+    if t == "patchbox":
+        return build_patchbox_handoff(
+            result,
+            divergence_id=divergence_id,
+            snapshot_path=snapshot_path,
+            structlens_json_path=structlens_json_path,
+        )
+    if t == "chronolift":
+        return build_chronolift_handoff(result, divergence_id=divergence_id)
+    raise ValueError(f"Unsupported ecosystem handoff target '{target_tool}'. Choose: structlens, patchbox, chronolift.")
